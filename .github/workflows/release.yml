@@ -1,0 +1,190 @@
+name: Build WeClash (macOS / Windows / Linux)
+
+# Push a v* tag or run manually -> build all platforms (1 macOS + 1 Windows + 1 Linux runner)
+# and create a Draft GitHub Release with installers + SHA256SUMS.txt + bilingual notes.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    name: build (macos arm64 + x64)
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Download mihomo sidecars (arm64 + x64)
+        run: |
+          mkdir -p src-tauri/binaries
+          curl -fL "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.2/mihomo-darwin-arm64-v1.19.2.gz" | gunzip > src-tauri/binaries/mihomo-aarch64-apple-darwin
+          curl -fL "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.2/mihomo-darwin-amd64-v1.19.2.gz" | gunzip > src-tauri/binaries/mihomo-x86_64-apple-darwin
+          chmod +x src-tauri/binaries/mihomo-aarch64-apple-darwin src-tauri/binaries/mihomo-x86_64-apple-darwin
+
+      - name: Install frontend dependencies
+        run: pnpm install
+
+      - name: Build Tauri bundle (arm64)
+        run: pnpm tauri build --target aarch64-apple-darwin --bundles dmg
+
+      - name: Build Tauri bundle (x64)
+        run: pnpm tauri build --target x86_64-apple-darwin --bundles dmg
+
+      - name: Upload macOS packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: weclash-macos
+          path: |
+            src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+            src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  build-win-linux:
+    name: build (${{ matrix.label }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: windows-x64
+            platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            mihomo_asset: mihomo-windows-amd64-v1.19.2.zip
+            sidecar_name: mihomo-x86_64-pc-windows-msvc.exe
+            artifact_glob: |
+              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.exe
+              src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+          - label: linux-x64
+            platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            mihomo_asset: mihomo-linux-amd64-v1.19.2.gz
+            sidecar_name: mihomo-x86_64-unknown-linux-gnu
+            artifact_glob: |
+              src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/appimage/*.AppImage
+              src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/deb/*.deb
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget file libssl-dev libxdo-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Download mihomo sidecar (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p src-tauri/binaries
+          curl -fL "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.2/${{ matrix.mihomo_asset }}" | gunzip > "src-tauri/binaries/${{ matrix.sidecar_name }}"
+          chmod +x "src-tauri/binaries/${{ matrix.sidecar_name }}"
+
+      - name: Download mihomo sidecar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src-tauri/binaries | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.2/${{ matrix.mihomo_asset }}" -OutFile "$env:TEMP\mihomo.zip"
+          Expand-Archive -Path "$env:TEMP\mihomo.zip" -DestinationPath "$env:TEMP\mihomo" -Force
+          $exe = Get-ChildItem -Path "$env:TEMP\mihomo" -Filter "*.exe" | Select-Object -First 1
+          Move-Item -Path $exe.FullName -Destination "src-tauri/binaries/${{ matrix.sidecar_name }}" -Force
+
+      - name: Install frontend dependencies
+        run: pnpm install
+
+      - name: Build Tauri bundle
+        run: pnpm tauri build --target ${{ matrix.target }}
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: weclash-${{ matrix.label }}
+          path: ${{ matrix.artifact_glob }}
+          if-no-files-found: error
+
+  release:
+    name: Create draft release (tags only)
+    needs: [build-macos, build-win-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download all packages
+        uses: actions/download-artifact@v6
+        with:
+          pattern: weclash-*
+          path: packages
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd packages
+          rm -f SHA256SUMS.txt
+          find . -type f \( -name '*.dmg' -o -name '*.exe' -o -name '*.msi' -o -name '*.AppImage' -o -name '*.deb' \) -print0 | while IFS= read -r -d '' f; do
+            hash=$(sha256sum "$f" | awk '{print $1}')
+            base=$(basename "$f")
+            printf '%s  %s\n' "$hash" "$base" >> SHA256SUMS.txt
+          done
+          sort -k2 -u SHA256SUMS.txt -o SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: WeClash ${{ github.ref_name }}
+          body_path: .github/RELEASE_NOTES.md
+          draft: false
+          make_latest: true
+          files: |
+            packages/**/*.dmg
+            packages/**/*.exe
+            packages/**/*.msi
+            packages/**/*.AppImage
+            packages/**/*.deb
+            packages/SHA256SUMS.txt

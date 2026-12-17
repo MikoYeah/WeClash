@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WeClash</title>
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("weclash-theme") || "dark";
+          var isLight =
+            theme === "light" ||
+            (theme === "system" &&
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: light)").matches);
+          var root = document.documentElement;
+          root.dataset.bootTheme = isLight ? "light" : "dark";
+          root.style.background = isLight ? "#f4f4f7" : "#17171b";
+          root.style.colorScheme = isLight ? "light" : "dark";
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html[data-boot-theme="light"] body,
+      html[data-boot-theme="light"] #boot-splash {
+        background: #f4f4f7;
+      }
+      html[data-boot-theme="light"] .boot-text {
+        color: #6e6e78;
+      }
+      html[data-boot-theme="light"] .boot-ring {
+        border-color: rgba(74, 108, 247, 0.14);
+        border-top-color: #4a6cf7;
+        border-right-color: #9b4dff;
+      }
+      body {
+        margin: 0;
+        background: #17171b;
+      }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #17171b;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+        transition: opacity 0.24s ease, transform 0.24s ease;
+        user-select: none;
+        -webkit-app-region: drag;
+      }
+      #boot-splash.hide {
+        opacity: 0;
+        transform: scale(1.02);
+        pointer-events: none;
+      }
+      .boot-ring-wrap {
+        position: relative;
+        width: 74px;
+        height: 74px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .boot-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid rgba(110, 139, 255, 0.16);
+        border-top-color: #7a95ff;
+        border-right-color: #b26cff;
+        animation: boot-spin 1s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+      }
+      .boot-logo {
+        animation: boot-pulse 2s ease-in-out infinite;
+      }
+      .boot-text {
+        font-size: 12px;
+        color: #9a9aa5;
+        letter-spacing: 0.04em;
+      }
+      @keyframes boot-spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes boot-pulse {
+        0%, 100% { transform: scale(1); opacity: 0.94; }
+        50% { transform: scale(1.05); opacity: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="boot-splash">
+      <div class="boot-ring-wrap">
+        <div class="boot-ring"></div>
+        <img id="boot-logo-img" class="boot-logo" width="50" height="50" src="/icons/obsidian.png" alt="WeClash" style="object-fit:contain" />
+      </div>
+      <div class="boot-text" id="boot-text">Starting WeClash…</div>
+    </div>
+    <script>
+      (function () {
+        try {
+          var isLight = document.documentElement.dataset.bootTheme === "light";
+          var ic = localStorage.getItem("weclash-icon") || "auto";
+          var resolved =
+            ic === "auto" || !/^(paper|obsidian|aurora|cobalt)$/.test(ic)
+              ? isLight
+                ? "paper"
+                : "obsidian"
+              : ic;
+          document.getElementById("boot-logo-img").src = "/icons/" + resolved + ".png";
+          var lang = localStorage.getItem("weclash-lang") || "en";
+          var txt = {
+            en: "Starting WeClash…",
+            "zh-CN": "WeClash 启动中…",
+            "zh-TW": "WeClash 啟動中…",
+            ja: "WeClash を起動中…",
+          }[lang] || "Starting WeClash…";
+          document.getElementById("boot-text").textContent = txt;
+        } catch (e) {}
+      })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

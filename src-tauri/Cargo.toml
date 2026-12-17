@@ -1,0 +1,40 @@
+[package]
+name = "weclash"
+version = "0.1.0"
+description = "WeClash - Cross-platform Clash/mihomo proxy client"
+authors = ["MikoYeah <zhizhi8899678@gmail.com>"]
+license = "MIT"
+repository = "https://github.com/MikoYeah/WeClash"
+edition = "2021"
+
+[lib]
+name = "weclash_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+sha2 = "0.11"
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+dirs = "5"
+chrono = "0.4"
+uuid = { version = "1", features = ["v4"] }
+anyhow = "1"
+parking_lot = "0.12"
+base64 = "0.22"
+percent-encoding = "2.3"
+boa_engine = "0.22.0"
+sha2 = "0.11"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSData"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSImage"] }
