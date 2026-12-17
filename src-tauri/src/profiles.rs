@@ -2429,7 +2429,7 @@ pub fn parse_active_profile_preview(
 
 /// Detect an active enterprise SDP/VPN virtual interface on macOS (e.g. Sangfor aTrust,
 /// identifiable by `fd53:414e:4746:4f52` ("SANGFOR") or `inet 2.0.0.1`) and return its
-/// interface name plus valid IPv4 CIDRs routed through it (e.g. `10.216.0.0/16`, `10.158.0.0/16`).
+/// interface name plus valid IPv4 CIDRs routed through it (e.g. `10.0.0.0/8`, `172.16.0.0/12`).
 #[cfg(target_os = "macos")]
 fn detect_corporate_vpn_tun() -> Option<(String, Vec<String>)> {
     let if_out = std::process::Command::new("/sbin/ifconfig").output().ok()?;
@@ -2482,7 +2482,7 @@ fn detect_corporate_vpn_tun() -> Option<(String, Vec<String>)> {
         let b = *octets.get(1).unwrap_or(&0);
         let c = *octets.get(2).unwrap_or(&0);
         let d = *octets.get(3).unwrap_or(&0);
-        // Aggregate 10.x.*.* corporate ranges to /16 so all hosts in that corporate segment (e.g. 10.216.0.0/16)
+        // Aggregate 10.x.*.* corporate ranges to /16 so all hosts in that corporate segment (e.g. 10.0.0.0/8)
         // are covered cleanly; preserve exact CIDR for 192.168/172/198.18.
         let normalized = if a == 10 && octets.len() >= 2 {
             format!("10.{b}.0.0/16")
