@@ -2,7 +2,7 @@
 name = "weclash"
 version = "0.1.0"
 description = "WeClash - Cross-platform Clash/mihomo proxy client"
-authors = ["MikoYeah <zhizhi8899678@gmail.com>"]
+authors = ["MikoYeah <MikoYeah@users.noreply.github.com>"]
 license = "MIT"
 repository = "https://github.com/MikoYeah/WeClash"
 edition = "2021"
