@@ -190,3 +190,13 @@ weclash/
 - 代理核心基于 [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)
 - 桌面框架基于 [Tauri v2](https://tauri.app)，JS 覆写引擎基于 [Boa](https://github.com/boa-dev/boa)，图标来自 [Lucide](https://lucide.dev)
 - 本项目仅用于合法网络调试、科研与跨区域开发测试，请严格遵守当地法律法规。
+
+---
+
+## 许可证
+
+WeClash 采用 [GNU General Public License v3.0](LICENSE)（GPL-3.0-only）许可证。
+
+2026-12-18 之前发布的版本曾以 MIT 许可证提供，该授权对那些版本继续有效；自本次变更起，项目以 GPL-3.0-only 分发。
+
+欢迎贡献代码，贡献将按我们的[贡献者许可协议（CLA）](CLA.md)接受，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。

@@ -142,3 +142,13 @@ cd src-tauri && cargo test --lib
 
 - Proxy core powered by [MetaCubeX/mihomo](https://github.com/MetaCubeX/mihomo)
 - Built with [Tauri v2](https://tauri.app), [React 19](https://react.dev), [Boa JS Engine](https://github.com/boa-dev/boa), and [Lucide Icons](https://lucide.dev)
+
+---
+
+## License
+
+WeClash is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
+
+Versions released before 2026-12-18 were available under the MIT License; that grant remains valid for those versions. From this change onward, the project is distributed under the GPL-3.0-only.
+
+Contributions are welcome and are accepted under our [Contributor License Agreement](CLA.md) — see [CONTRIBUTING.md](CONTRIBUTING.md).
